@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Model Price List</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d2e;
+      --surface2: #232640;
+      --border: #2e3155;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --text: #e8eaf6;
+      --text2: #9ea3c0;
+      --text3: #5c6080;
+      --danger: #ff6b6b;
+      --warn: #ffa94d;
+      --green: #51cf66;
+      --badge-bg: #2a2d4a;
+      --row-hover: #1e2240;
+      --radius: 10px;
+      --shadow: 0 8px 40px rgba(0,0,0,0.6);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1d2e 0%, #12142a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #6c63ff, #00d4aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text2);
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+
+    /* ── Search bar ── */
+    .search-wrap {
+      max-width: 680px;
+      margin: 28px auto 0;
+      position: relative;
+    }
+
+    .search-wrap svg.icon-search {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text3);
+      pointer-events: none;
+    }
+
+    #search {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 50px;
+      padding: 14px 48px 14px 48px;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #search::placeholder { color: var(--text3); }
+    #search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.18);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text3);
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+      border-radius: 50%;
+      transition: color 0.2s, background 0.2s;
+    }
+    .clear-btn:hover { color: var(--text); background: var(--border); }
+    .clear-btn.visible { display: flex; }
+
+    /* ── Filters ── */
+    .filters {
+      max-width: 1400px;
+      margin: 16px auto 0;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-label { font-size: 0.78rem; color: var(--text3); margin-right: 4px; }
+
+    .filter-btn {
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      color: var(--text2);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── Status bar ── */
+    .status-bar {
+      max-width: 1400px;
+      margin: 12px auto 0;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 24px;
+    }
+
+    #status-text { font-size: 0.82rem; color: var(--text3); }
+
+    .sort-wrap { display: flex; align-items: center; gap: 8px; }
+    .sort-wrap label { font-size: 0.78rem; color: var(--text3); }
+
+    #sort-select {
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      color: var(--text2);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #sort-select:focus { border-color: var(--accent); }
+
+    /* ── Main ── */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px 24px 48px;
+    }
+
+    /* ── Loading / Error ── */
+    .loading { text-align: center; padding: 80px 24px; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { color: var(--text2); font-size: 0.9rem; }
+
+    .error-box {
+      background: rgba(255,107,107,0.1);
+      border: 1px solid rgba(255,107,107,0.3);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      text-align: center;
+      color: var(--danger);
+      font-size: 0.9rem;
+    }
+
+    /* ── Hint ── */
+    .hint { text-align: center; padding: 64px 24px; color: var(--text3); }
+    .hint svg { margin-bottom: 12px; opacity: 0.5; }
+    .hint p { font-size: 0.95rem; }
+    .hint small { font-size: 0.8rem; display: block; margin-top: 6px; }
+
+    /* ── Table wrapper ── */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      white-space: nowrap;
+    }
+
+    /* ── Table head ── */
+    thead tr {
+      background: var(--surface2);
+      border-bottom: 2px solid var(--border);
+    }
+
+    th {
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text3);
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      white-space: nowrap;
+    }
+
+    th:hover { color: var(--text2); }
+    th.sort-asc::after  { content: ' ↑'; color: var(--accent); }
+    th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+
+    /* ── Table body ── */
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s;
+      cursor: default;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody tr:hover { background: var(--row-hover); }
+
+    /* highlight the row whose popup is showing */
+    tbody tr.popup-active { background: #222646; }
+
+    td {
+      padding: 10px 14px;
+      vertical-align: middle;
+      color: var(--text2);
+    }
+
+    /* ── Cell types ── */
+    td.name-cell {
+      font-weight: 600;
+      color: var(--text);
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    td.name-cell mark {
+      background: rgba(108,99,255,0.28);
+      color: #a89fff;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    td.provider-cell {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text3);
+    }
+
+    .mode-chip {
+      display: inline-block;
+      background: var(--badge-bg);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+    }
+    .mode-chat       { color: #74b9ff; }
+    .mode-completion { color: #a29bfe; }
+    .mode-embedding  { color: #55efc4; }
+    .mode-image      { color: #fd79a8; }
+    .mode-audio      { color: #fdcb6e; }
+    .mode-tts        { color: #e17055; }
+    .mode-moderation { color: #b2bec3; }
+
+    td.price-cell { font-variant-numeric: tabular-nums; }
+    td.price-cell span.main { font-weight: 600; }
+    td.price-cell span.sub  { display: block; font-size: 0.68rem; color: var(--text3); }
+
+    .col-input  .main { color: var(--accent2); }
+    .col-output .main { color: #ff9f7f; }
+    .col-cr     .main { color: #a29bfe; }
+    .col-cc     .main { color: #fdcb6e; }
+
+    td.ctx-cell { color: var(--text3); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+
+    td.caps-cell { font-size: 0.82rem; letter-spacing: 1px; }
+
+    td.dep-cell { text-align: center; color: var(--danger); }
+
+    td.ratio-cell {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-align: right;
+    }
+    td.ratio-cell.ratio-low    { color: #51cf66; }
+    td.ratio-cell.ratio-mid    { color: #ffa94d; }
+    td.ratio-cell.ratio-high   { color: #ff6b6b; }
+    td.ratio-cell.ratio-none   { color: var(--text3); }
+
+    .no-results {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text3);
+      font-size: 0.9rem;
+    }
+
+    /* ── Popup card ── */
+    #popup {
+      position: fixed;
+      z-index: 1000;
+      width: 360px;
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      pointer-events: auto;
+      opacity: 0;
+      transform: scale(0.96) translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      display: none;
+    }
+
+    #popup.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    .popup-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .popup-name mark {
+      background: rgba(108,99,255,0.28);
+      color: #a89fff;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    .popup-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .meta-chip {
+      background: var(--badge-bg);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      color: var(--text2);
+    }
+
+    .popup-pricing {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+
+    .p-cell {
+      background: var(--surface2);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+    .p-cell.full { grid-column: span 2; }
+
+    .p-label {
+      font-size: 0.66rem;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 3px;
+    }
+
+    .p-val {
+      font-size: 0.87rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .p-val.input  { color: var(--accent2); }
+    .p-val.output { color: #ff9f7f; }
+    .p-val.cr     { color: #a29bfe; }
+    .p-val.cc     { color: #fdcb6e; }
+
+    .p-per-m { font-size: 0.68rem; color: var(--text3); margin-top: 2px; }
+
+    .popup-caps { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pcap {
+      background: var(--badge-bg);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 0.68rem;
+      color: var(--green);
+    }
+
+    .popup-dep {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.2);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      color: var(--danger);
+      margin-top: 8px;
+    }
+
+    .popup-hint {
+      font-size: 0.68rem;
+      color: var(--text3);
+      margin-top: 10px;
+      text-align: right;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>LLM Model Price List</h1>
+  <p>Live pricing data — fetched from <a href="https://github.com/AgentOps-AI/tokencost" target="_blank" rel="noopener" style="color:var(--accent2);text-decoration:none;">AgentOps tokencost</a> on every page load</p>
+  <div class="search-wrap">
+    <svg class="icon-search" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input id="search" type="text" placeholder="Type at least 2 characters to search models…" autocomplete="off" spellcheck="false" />
+    <button class="clear-btn" id="clear-btn" aria-label="Clear search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="filters" id="filters-wrap">
+  <span class="filter-label">Mode:</span>
+</div>
+
+<div class="status-bar">
+  <span id="status-text">Loading model data…</span>
+  <div class="sort-wrap">
+    <label for="sort-select">Sort by:</label>
+    <select id="sort-select">
+      <option value="name">Name A→Z</option>
+      <option value="name-desc">Name Z→A</option>
+      <option value="input-asc">Input cost ↑</option>
+      <option value="input-desc">Input cost ↓</option>
+      <option value="output-asc">Output cost ↑</option>
+      <option value="output-desc">Output cost ↓</option>
+    </select>
+  </div>
+</div>
+
+<main>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Fetching latest model prices from GitHub…</p>
+  </div>
+
+  <div id="error-area"></div>
+
+  <div class="hint" id="hint" style="display:none;">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <p>Start typing to search models</p>
+    <small>Matches update instantly — minimum 2 characters</small>
+  </div>
+
+  <div id="results"></div>
+</main>
+
+<!-- Hover popup card -->
+<div id="popup" role="tooltip" aria-live="polite"></div>
+
+<script>
+  const RAW_URL = 'https://raw.githubusercontent.com/AgentOps-AI/tokencost/main/tokencost/model_prices.json';
+
+  let allModels  = [];
+  let activeMode = 'all';
+  let lastQuery  = '';
+
+  // ── Fetch ──────────────────────────────────────────────────────────────────
+  async function loadData() {
+    try {
+      const res = await fetch(RAW_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      allModels = Object.entries(json).map(([name, data]) => ({ name, ...data }));
+      onDataReady();
+    } catch (err) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error-area').innerHTML =
+        `<div class="error-box">Failed to load model data: ${err.message}<br><small style="opacity:.7">Check your network connection or try refreshing.</small></div>`;
+    }
+  }
+
+  function onDataReady() {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('hint').style.display = 'block';
+    buildModeFilters();
+    updateStatus(null);
+  }
+
+  // ── Mode filters ───────────────────────────────────────────────────────────
+  function buildModeFilters() {
+    const modes = ['all', ...new Set(allModels.map(m => m.mode).filter(Boolean))].sort((a, b) =>
+      a === 'all' ? -1 : b === 'all' ? 1 : a.localeCompare(b)
+    );
+    const wrap = document.getElementById('filters-wrap');
+    wrap.innerHTML = '<span class="filter-label">Mode:</span>' +
+      modes.map(m =>
+        `<button class="filter-btn${m === 'all' ? ' active' : ''}" data-mode="${m}">${m === 'all' ? 'All' : m}</button>`
+      ).join('');
+    wrap.addEventListener('click', e => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      activeMode = btn.dataset.mode;
+      wrap.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+  }
+
+  // ── Inputs ────────────────────────────────────────────────────────────────
+  const searchEl  = document.getElementById('search');
+  const clearBtn  = document.getElementById('clear-btn');
+  const resultsEl = document.getElementById('results');
+  const hintEl    = document.getElementById('hint');
+  const statusEl  = document.getElementById('status-text');
+  const sortEl    = document.getElementById('sort-select');
+
+  searchEl.addEventListener('input', render);
+  clearBtn.addEventListener('click', () => { searchEl.value = ''; searchEl.focus(); render(); });
+  sortEl.addEventListener('change', render);
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function render() {
+    const query = searchEl.value.trim();
+    lastQuery = query;
+    clearBtn.classList.toggle('visible', query.length > 0);
+    hidePopup();
+
+    if (!allModels.length) return;
+
+    if (query.length < 2) {
+      hintEl.style.display = 'block';
+      resultsEl.innerHTML = '';
+      updateStatus(null);
+      return;
+    }
+
+    hintEl.style.display = 'none';
+
+    const lower = query.toLowerCase();
+    let filtered = allModels.filter(m =>
+      m.name.toLowerCase().includes(lower) &&
+      (activeMode === 'all' || m.mode === activeMode)
+    );
+
+    filtered = sortModels(filtered);
+    updateStatus(filtered.length);
+
+    if (!filtered.length) {
+      resultsEl.innerHTML = `<div class="no-results">No models match "<strong>${escHtml(query)}</strong>"</div>`;
+      return;
+    }
+
+    resultsEl.innerHTML = tableHTML(filtered, query);
+    attachRowHover(filtered);
+  }
+
+  function sortModels(list) {
+    const val = sortEl.value;
+    return [...list].sort((a, b) => {
+      if (val === 'name')        return a.name.localeCompare(b.name);
+      if (val === 'name-desc')   return b.name.localeCompare(a.name);
+      if (val === 'input-asc')   return (a.input_cost_per_token  ?? Infinity)  - (b.input_cost_per_token  ?? Infinity);
+      if (val === 'input-desc')  return (b.input_cost_per_token  ?? -Infinity) - (a.input_cost_per_token  ?? -Infinity);
+      if (val === 'output-asc')  return (a.output_cost_per_token ?? Infinity)  - (b.output_cost_per_token ?? Infinity);
+      if (val === 'output-desc') return (b.output_cost_per_token ?? -Infinity) - (a.output_cost_per_token ?? -Infinity);
+      return 0;
+    });
+  }
+
+  function updateStatus(count) {
+    if (!allModels.length) { statusEl.textContent = 'Loading model data…'; return; }
+    if (count === null)    { statusEl.textContent = `${allModels.length.toLocaleString()} models loaded — type to search`; return; }
+    statusEl.textContent = `${count.toLocaleString()} model${count !== 1 ? 's' : ''} found`;
+  }
+
+  // ── Table HTML ────────────────────────────────────────────────────────────
+  function tableHTML(filtered, query) {
+    const rows = filtered.map((m, i) => rowHTML(m, i, query)).join('');
+    return `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Provider</th>
+            <th>Mode</th>
+            <th>Input / 1M</th>
+            <th>Output / 1M</th>
+            <th title="Output cost ÷ Input cost">Out/In</th>
+            <th>Cache Read / 1M</th>
+            <th>Cache Write / 1M</th>
+            <th>Input ctx</th>
+            <th>Max out</th>
+            <th>Caps</th>
+            <th title="Deprecated">⚠</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  function rowHTML(m, i, query) {
+    const name     = highlightMatch(escHtml(m.name), query);
+    const provider = escHtml(m.litellm_provider || '—');
+    const mode     = m.mode || '';
+
+    const inPerM  = perMStr(m.input_cost_per_token);
+    const outPerM = perMStr(m.output_cost_per_token);
+    const crPerM  = perMStr(m.cache_read_input_token_cost);
+    const ccPerM  = perMStr(m.cache_creation_input_token_cost);
+
+    const maxIn  = m.max_input_tokens  ? fmtTokens(m.max_input_tokens)  : '—';
+    const maxOut = m.max_output_tokens ? fmtTokens(m.max_output_tokens) : '—';
+
+    const ratio = calcRatio(m.input_cost_per_token, m.output_cost_per_token);
+
+    const caps = capIcons(m);
+    const dep  = m.deprecation_date ? '⚠' : '';
+
+    return `<tr data-idx="${i}">
+      <td class="name-cell">${name}</td>
+      <td class="provider-cell">${provider}</td>
+      <td><span class="mode-chip mode-${escHtml(mode)}">${escHtml(mode) || '—'}</span></td>
+      <td class="price-cell col-input"><span class="main">${inPerM}</span></td>
+      <td class="price-cell col-output"><span class="main">${outPerM}</span></td>
+      <td class="ratio-cell ${ratio.cls}">${ratio.label}</td>
+      <td class="price-cell col-cr"><span class="main">${crPerM}</span></td>
+      <td class="price-cell col-cc"><span class="main">${ccPerM}</span></td>
+      <td class="ctx-cell">${maxIn}</td>
+      <td class="ctx-cell">${maxOut}</td>
+      <td class="caps-cell">${caps}</td>
+      <td class="dep-cell">${dep}</td>
+    </tr>`;
+  }
+
+  // ── Hover popup logic ──────────────────────────────────────────────────────
+  const popup   = document.getElementById('popup');
+  let hoverTimer  = null;
+  let activeRow   = null;
+  let popupVisible = false;
+  let insidePopup  = false;
+  let filteredCache = [];
+
+  function attachRowHover(filtered) {
+    filteredCache = filtered;
+    const tbody = resultsEl.querySelector('tbody');
+    if (!tbody) return;
+
+    // mouseover/mouseout bubble — required for event delegation on table rows
+    tbody.addEventListener('mouseover', onRowMouseOver);
+    tbody.addEventListener('mouseout', onRowMouseOut);
+  }
+
+  function onRowMouseOver(e) {
+    const row = e.target.closest('tr[data-idx]');
+    if (!row) return;
+    if (row === activeRow) return; // already tracking this row
+
+    clearTimer();
+    activeRow = row;
+
+    hoverTimer = setTimeout(() => {
+      const idx = parseInt(row.dataset.idx, 10);
+      const m = filteredCache[idx];
+      if (!m) return;
+      showPopup(m, row);
+    }, 2000);
+  }
+
+  function onRowMouseOut(e) {
+    const row = e.target.closest('tr[data-idx]');
+    if (!row) return;
+
+    // Ignore moves between cells within the same row
+    const toRow = e.relatedTarget && e.relatedTarget.closest('tr[data-idx]');
+    if (toRow === row) return;
+
+    // Ignore if mouse moved onto the popup
+    if (popup.contains(e.relatedTarget) || e.relatedTarget === popup) return;
+
+    if (activeRow === row) {
+      clearTimer();
+      activeRow = null;
+      if (!insidePopup) scheduleHide();
+    }
+  }
+
+  popup.addEventListener('mouseenter', () => {
+    insidePopup = true;
+    clearTimeout(hideTimer);
+  });
+
+  popup.addEventListener('mouseleave', () => {
+    insidePopup = false;
+    scheduleHide();
+  });
+
+  let hideTimer = null;
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hidePopup, 120);
+  }
+
+  function clearTimer() {
+    clearTimeout(hoverTimer);
+    hoverTimer = null;
+  }
+
+  function showPopup(m, row) {
+    // clear previous active row highlight
+    resultsEl.querySelectorAll('tr.popup-active').forEach(r => r.classList.remove('popup-active'));
+    row.classList.add('popup-active');
+
+    popup.innerHTML = popupHTML(m, lastQuery);
+    popup.style.display = 'block';
+
+    // Center in the visible viewport
+    const pw = popup.offsetWidth  || 360;
+    const ph = popup.offsetHeight || 300;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    popup.style.left = `${Math.max(8, (vw - pw) / 2)}px`;
+    popup.style.top  = `${Math.max(8, (vh - ph) / 2)}px`;
+
+    // trigger transition
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { popup.classList.add('visible'); });
+    });
+
+    popupVisible = true;
+  }
+
+  function hidePopup() {
+    popup.classList.remove('visible');
+    popupVisible = false;
+    insidePopup  = false;
+    activeRow = null;
+    resultsEl.querySelectorAll('tr.popup-active').forEach(r => r.classList.remove('popup-active'));
+    setTimeout(() => { if (!popupVisible) popup.style.display = 'none'; }, 160);
+  }
+
+  // ── Popup HTML ─────────────────────────────────────────────────────────────
+  function popupHTML(m, query) {
+    const name   = highlightMatch(escHtml(m.name), query);
+    const mode   = m.mode || '';
+    const maxIn  = m.max_input_tokens  ? fmtTokens(m.max_input_tokens)  : null;
+    const maxOut = m.max_output_tokens ? fmtTokens(m.max_output_tokens) : null;
+
+    const inCost  = fmtCost(m.input_cost_per_token);
+    const outCost = fmtCost(m.output_cost_per_token);
+    const crCost  = m.cache_read_input_token_cost    !== undefined ? fmtCost(m.cache_read_input_token_cost)    : null;
+    const ccCost  = m.cache_creation_input_token_cost !== undefined ? fmtCost(m.cache_creation_input_token_cost) : null;
+
+    const caps = [];
+    if (m.supports_vision)                    caps.push('👁 Vision');
+    if (m.supports_function_calling)          caps.push('⚡ Function calling');
+    if (m.supports_parallel_function_calling) caps.push('⚡⚡ Parallel FC');
+    if (m.supports_prompt_caching)            caps.push('💾 Prompt caching');
+    if (m.supports_tool_choice)               caps.push('🔧 Tool choice');
+    if (m.supports_response_schema)           caps.push('📐 Response schema');
+    if (m.supports_system_messages)           caps.push('💬 System messages');
+
+    const capHTML = caps.map(c => `<span class="pcap">${escHtml(c)}</span>`).join('');
+
+    const depHTML = m.deprecation_date
+      ? `<div class="popup-dep">⚠ Deprecated: ${escHtml(m.deprecation_date)}</div>` : '';
+
+    const pricingCells = `
+      <div class="p-cell">
+        <div class="p-label">Input</div>
+        <div class="p-val input">${inCost.main}</div>
+        ${inCost.main !== '—' ? `<div class="p-per-m">${inCost.perM} / 1M tokens</div>` : ''}
+      </div>
+      <div class="p-cell">
+        <div class="p-label">Output</div>
+        <div class="p-val output">${outCost.main}</div>
+        ${outCost.main !== '—' ? `<div class="p-per-m">${outCost.perM} / 1M tokens</div>` : ''}
+      </div>
+      ${crCost ? `<div class="p-cell">
+        <div class="p-label">Cache read</div>
+        <div class="p-val cr">${crCost.main}</div>
+        <div class="p-per-m">${crCost.perM} / 1M tokens</div>
+      </div>` : ''}
+      ${ccCost ? `<div class="p-cell${!crCost ? ' full' : ''}">
+        <div class="p-label">Cache write</div>
+        <div class="p-val cc">${ccCost.main}</div>
+        <div class="p-per-m">${ccCost.perM} / 1M tokens</div>
+      </div>` : ''}`;
+
+    return `
+      <div class="popup-name">${name}</div>
+      <div class="popup-meta">
+        ${m.litellm_provider ? `<span class="meta-chip" style="font-weight:700;text-transform:uppercase;font-size:.68rem;letter-spacing:.5px">${escHtml(m.litellm_provider)}</span>` : ''}
+        ${mode ? `<span class="meta-chip mode-chip mode-${escHtml(mode)}">${escHtml(mode)}</span>` : ''}
+        ${maxIn  ? `<span class="meta-chip">↑ ${maxIn} ctx</span>` : ''}
+        ${maxOut ? `<span class="meta-chip">↓ ${maxOut} out</span>` : ''}
+      </div>
+      <div class="popup-pricing">${pricingCells}</div>
+      ${capHTML ? `<div class="popup-caps">${capHTML}</div>` : ''}
+      ${depHTML}
+      <div class="popup-hint">hover to keep open</div>`;
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function calcRatio(inCost, outCost) {
+    if (!inCost || !outCost || inCost === 0) return { label: '—', cls: 'ratio-none' };
+    const r = outCost / inCost;
+    const label = Number.isInteger(r) ? `${r}×` : `${r.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}×`;
+    const cls = r <= 2 ? 'ratio-low' : r <= 5 ? 'ratio-mid' : 'ratio-high';
+    return { label, cls };
+  }
+
+  function perMStr(val) {
+    if (val === undefined || val === null) return '—';
+    const perM = val * 1_000_000;
+    return `$${fmtNum(perM, 4)}`;
+  }
+
+  function fmtCost(val) {
+    if (val === undefined || val === null) return { main: '—', perM: '—' };
+    const perM = val * 1_000_000;
+    return {
+      main: `$${fmtNum(val, 10)}`,
+      perM: `$${fmtNum(perM, 4)}`
+    };
+  }
+
+  function fmtNum(n, maxDec) {
+    if (n === 0) return '0';
+    if (n < 0.0000001) return n.toExponential(2);
+    return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: maxDec });
+  }
+
+  function fmtTokens(n) {
+    if (n >= 1_000_000) return (n / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'M';
+    if (n >= 1_000)     return (n / 1_000).toLocaleString('en-US', { maximumFractionDigits: 0 }) + 'K';
+    return n.toString();
+  }
+
+  function capIcons(m) {
+    let s = '';
+    if (m.supports_vision)                    s += '👁';
+    if (m.supports_function_calling)          s += '⚡';
+    if (m.supports_parallel_function_calling) s += '⚡';
+    if (m.supports_prompt_caching)            s += '💾';
+    if (m.supports_tool_choice)               s += '🔧';
+    if (m.supports_response_schema)           s += '📐';
+    if (m.supports_system_messages)           s += '💬';
+    return s;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function highlightMatch(escapedName, query) {
+    if (query.length < 2) return escapedName;
+    const escapedQuery = escHtml(query);
+    const idx = escapedName.toLowerCase().indexOf(escapedQuery.toLowerCase());
+    if (idx === -1) return escapedName;
+    return (
+      escapedName.slice(0, idx) +
+      '<mark>' + escapedName.slice(idx, idx + escapedQuery.length) + '</mark>' +
+      escapedName.slice(idx + escapedQuery.length)
+    );
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────────────────
+  loadData();
+</script>
+</body>
+</html>
